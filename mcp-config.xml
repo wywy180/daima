@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Trae CN 软件 MCP 配置文件 -->
+<mcp-config>
+    <!-- 现有MCP服务 -->
+    <service id="default-mcp" name="默认MCP服务" enabled="true">
+        <description>默认的消息控制协议服务</description>
+        <endpoint>/mcp</endpoint>
+        <class>com.example.McpServlet</class>
+        <params>
+            <param name="timeout" value="30000"/>
+            <param name="maxConnections" value="100"/>
+        </params>
+    </service>
+    
+    <!-- 新添加的MCP服务 -->
+    <service id="advanced-mcp" name="高级MCP服务" enabled="true">
+        <description>高级消息控制协议服务，支持更多功能</description>
+        <endpoint>/mcp/advanced</endpoint>
+        <class>com.example.AdvancedMcpServlet</class>
+        <params>
+            <param name="timeout" value="60000"/>
+            <param name="maxConnections" value="200"/>
+            <param name="enableEncryption" value="true"/>
+            <param name="enableCompression" value="true"/>
+        </params>
+    </service>
+    
+    <!-- 监控MCP服务 -->
+    <service id="monitor-mcp" name="监控MCP服务" enabled="true">
+        <description>用于监控系统状态的MCP服务</description>
+        <endpoint>/mcp/monitor</endpoint>
+        <class>com.example.MonitorMcpServlet</class>
+        <params>
+            <param name="timeout" value="15000"/>
+            <param name="maxConnections" value="50"/>
+            <param name="monitorInterval" value="10000"/>
+        </params>
+    </service>
+    
+    <!-- MCP全局配置 -->
+    <global-config>
+        <param name="logLevel" value="INFO"/>
+        <param name="logFile" value="mcp.log"/>
+        <param name="threadPoolSize" value="10"/>
+        <param name="connectionTimeout" value="30000"/>
+    </global-config>
+</mcp-config>

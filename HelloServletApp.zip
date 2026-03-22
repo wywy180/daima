@@ -1,0 +1,15 @@
+HelloServletApp/
+├── .classpath
+├── .project
+├── .settings/
+│   └── org.eclipse.wst.common.project.facet.core.xml
+├── JavaResources/
+│   └── src/
+│       └── com/
+│           └── example/
+│               └── HelloServlet.java
+└── WebContent/
+    ├── index.jsp
+    └── WEB-INF/
+        ├── web.xml
+        └── lib/

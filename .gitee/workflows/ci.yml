@@ -1,0 +1,164 @@
+name: CI 代码质量检查
+
+on:
+  push:
+    branches:
+      - main
+      - dev
+      - 'feature/**'
+      - 'bugfix/**'
+  pull_request:
+    branches:
+      - main
+      - dev
+
+jobs:
+  code-quality:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v3
+        with:
+          fetch-depth: 0
+
+      - name: 设置 JDK
+        uses: actions/setup-java@v3
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: 缓存 Maven 依赖
+        uses: actions/cache@v3
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-
+
+      - name: 检查提交信息规范
+        run: |
+          COMMIT_MSG=$(git log -1 --pretty=format:"%s")
+          echo "提交信息: $COMMIT_MSG"
+          if ! [[ $COMMIT_MSG =~ ^(feat|fix|docs|style|refactor|test|chore)\([a-z0-9/-]+\):.{1,50}$ ]]; then
+            echo "错误：提交信息不符合规范！"
+            echo "格式要求: <类型>(<范围>): <简短描述>"
+            echo "示例: feat(可视化): 完成折线图数据渲染功能"
+            echo ""
+            echo "允许的类型:"
+            echo "  feat: 新功能开发"
+            echo "  fix: bug修复"
+            echo "  docs: 文档修改"
+            echo "  style: 代码格式调整"
+            echo "  refactor: 代码重构"
+            echo "  test: 新增/修改单元测试"
+            echo "  chore: 辅助操作"
+            exit 1
+          fi
+          echo "✓ 提交信息格式正确"
+
+      - name: 编译项目
+        run: mvn clean compile
+
+      - name: 运行单元测试
+        run: mvn test
+
+      - name: 检查代码质量
+        run: |
+          echo "运行代码质量检查..."
+          if command -v checkstyle &> /dev/null; then
+            mvn checkstyle:check
+          else
+            echo "checkstyle 未安装，跳过此检查"
+          fi
+
+      - name: 检查代码覆盖率
+        run: mvn jacoco:report
+        continue-on-error: true
+
+  security-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v3
+
+      - name: 敏感信息扫描
+        run: |
+          echo "执行敏感信息扫描..."
+          if command -v gitleaks &> /dev/null; then
+            gitleaks detect --source . --report-format json --report-path gitleaks-report.json
+          else
+            echo "gitleaks 未安装，使用基础检查..."
+            if grep -r "api.*key" --include="*.java" . 2>/dev/null; then
+              echo "警告：检测到可能的API密钥"
+              exit 1
+            fi
+          fi
+        continue-on-error: true
+
+      - name: 检查提交文件
+        run: |
+          echo "检查提交文件..."
+          FORBIDDEN_EXTENSIONS="\.env$|\.key$|\.pem$|\.p12$"
+          if git diff --cached --name-only | grep -E "$FORBIDDEN_EXTENSIONS" 2>/dev/null; then
+            echo "错误：禁止提交密钥文件！"
+            exit 1
+          fi
+
+  branch-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v3
+
+      - name: 检查分支命名规范
+        run: |
+          BRANCH_NAME=$(git rev-parse --abbrev-ref HEAD)
+          echo "当前分支: $BRANCH_NAME"
+          
+          if ! [[ $BRANCH_NAME =~ ^(main|dev|feature/|bugfix/) ]]; then
+            echo "错误：分支名称不符合规范！"
+            echo ""
+            echo "允许的分支名称："
+            echo "  main: 主分支（受保护）"
+            echo "  dev: 开发分支（受保护）"
+            echo "  feature/*: 功能分支（示例：feature/可视化模块）"
+            echo "  bugfix/*: 修复分支（示例：bugfix/登录问题）"
+            echo ""
+            echo "命名规则："
+            echo "  - 使用小写字母和数字"
+            echo "  - 使用中划线分隔"
+            echo "  - 示例：feature/user-authentication"
+            exit 1
+          fi
+          echo "✓ 分支名称格式正确"
+
+  build:
+    needs: [code-quality, security-scan, branch-check]
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v3
+
+      - name: 设置 JDK
+        uses: actions/setup-java@v3
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: 缓存 Maven 依赖
+        uses: actions/cache@v3
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-
+
+      - name: 构建项目
+        run: mvn clean package -DskipTests
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v3
+        with:
+          name: build-artifacts
+          path: target/*.jar
+          retention-days: 7

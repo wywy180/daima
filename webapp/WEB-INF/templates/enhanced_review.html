@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf">
+<head>
+    <meta charset="UTF-8">
+    <title>代码评审 - 代码审核平台</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f6f7;
+            padding: 20px;
+        }
+        nav {
+            background: #333;
+            padding: 15px 20px;
+            margin-bottom: 30px;
+            border-radius: 8px;
+        }
+        nav a {
+            color: white;
+            text-decoration: none;
+            margin-right: 20px;
+            font-size: 14px;
+        }
+        nav a:hover {
+            text-decoration: underline;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .header {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .header h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .meta-info {
+            display: flex;
+            gap: 20px;
+            font-size: 14px;
+            color: #666;
+        }
+        .code-section {
+            background: white;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .section-header {
+            background: #f8f9fa;
+            padding: 15px 20px;
+            border-bottom: 1px solid #e9ecef;
+            font-weight: bold;
+            color: #333;
+        }
+        .code-content {
+            background: #f5f5f5;
+            padding: 20px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .checklist-section {
+            background: white;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .checklist-category {
+            padding: 15px 20px;
+            border-bottom: 1px solid #e9ecef;
+        }
+        .checklist-category h3 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        .checklist-item {
+            display: flex;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .checklist-item:last-child {
+            border-bottom: none;
+        }
+        .checklist-item input[type="checkbox"] {
+            margin-right: 10px;
+            transform: scale(1.2);
+        }
+        .checklist-item label {
+            flex: 1;
+            cursor: pointer;
+            color: #555;
+        }
+        .checklist-item.checked label {
+            text-decoration: line-through;
+            color: #999;
+        }
+        .quick-comments {
+            background: white;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .comment-tabs {
+            display: flex;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e9ecef;
+        }
+        .comment-tab {
+            padding: 15px 20px;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+        .comment-tab:hover {
+            background: #e9ecef;
+        }
+        .comment-tab.active {
+            background: white;
+            border-bottom: 2px solid #007bff;
+            color: #007bff;
+        }
+        .comment-tab.required { color: #dc3545; }
+        .comment-tab.suggestion { color: #ffc107; }
+        .comment-tab.praise { color: #28a745; }
+        .comment-templates {
+            padding: 15px 20px;
+        }
+        .comment-template-btn {
+            display: inline-block;
+            padding: 8px 15px;
+            margin: 5px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            background: white;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+        .comment-template-btn:hover {
+            background: #f0f0f0;
+            border-color: #bbb;
+        }
+        .comment-form {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #333;
+        }
+        .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 100px;
+        }
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #007bff;
+        }
+        .form-group select {
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .rating-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .rating-group label {
+            margin: 0;
+        }
+        .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background: #007bff;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #0056b3;
+        }
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+        .reviews-section {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .review-card {
+            border: 1px solid #e9ecef;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+        .review-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .reviewer-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .reviewer-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #007bff;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+        .review-type {
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .review-type.required {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .review-type.suggestion {
+            background: #fff3cd;
+            color: #856404;
+        }
+        .review-type.praise {
+            background: #d4edda;
+            color: #155724;
+        }
+        .review-content {
+            color: #333;
+            line-height: 1.6;
+            margin-bottom: 10px;
+        }
+        .review-rating {
+            display: flex;
+            gap: 5px;
+            color: #ffc107;
+        }
+        .review-time {
+            font-size: 12px;
+            color: #999;
+        }
+        .file-info {
+            background: #e7f3ff;
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 10px;
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <a href="/CodeReviewPlatform/dashboard">仪表盘</a>
+        <a href="/CodeReviewPlatform/tasks">任务列表</a>
+        <a href="/CodeReviewPlatform/kanban">任务看板</a>
+        <a href="/CodeReviewPlatform/submissions">代码提交</a>
+        <a href="/CodeReviewPlatform/logout">退出</a>
+    </nav>
+
+    <div class="container">
+        <div class="header">
+            <h1 th:text="${submission.taskTitle}">任务标题</h1>
+            <div class="meta-info">
+                <span>📤 提交者: <strong th:text="${submission.submitterName}">用户名</strong></span>
+                <span>📅 提交时间: <strong th:text="${#dates.format(submission.submitTime, 'yyyy-MM-dd HH:mm')}">时间</strong></span>
+                <span>📄 文件: <strong th:text="${submission.fileName}">文件名</strong></span>
+            </div>
+        </div>
+
+        <div class="code-section">
+            <div class="section-header">📝 提交代码</div>
+            <div class="file-info">
+                <strong th:text="${submission.fileName}">文件名</strong>
+            </div>
+            <div class="code-content">
+                <th:block th:text="${submission.fileContent}">代码内容</th:block>
+            </div>
+        </div>
+
+        <div class="checklist-section">
+            <div class="section-header">✅ 实验室代码评审检查清单</div>
+            
+            <div class="checklist-category">
+                <h3>一、功能符合性（核心必查）</h3>
+                <div class="checklist-item">
+                    <input type="checkbox" id="check1">
+                    <label for="check1">完全匹配Issue验收标准，无功能遗漏</label>
+                </div>
+                <div class="checklist-item">
+                    <input type="checkbox" id="check2">
+                    <label for="check2">边界场景（空数据、异常输入、极端参数）已处理</label>
+                </div>
+                <div class="checklist-item">
+                    <input type="checkbox" id="check3">
+                    <label for="check3">代码运行正常，可复现实验结果</label>
+                </div>
+            </div>
+
+            <div class="checklist-category">
+                <h3>二、学术/算法严谨性（实验室重点）</h3>
+                <div class="checklist-item">
+                    <input type="checkbox" id="check4">
+                    <label for="check4">算法公式、逻辑与论文/项目方案一致</label>
+                </div>
+                <div class="checklist-item">
+                    <input type="checkbox" id="check5">
+                    <label for="check5">数据来源、单位、精度符合实验要求</label>
+                </div>
+                <div class="checklist-item">
+                    <input type="checkbox" id="check6">
+                    <label for="check6">关键计算步骤、算法原理有详细注释</label>
+                </div>
+                <div class="checklist-item">
+                    <input type="checkbox" id="check7">
+                    <label for="check7">引用的文献、工具已标注清楚</label>
+                </div>
+            </div>
+
+            <div class="checklist-category">
+                <h3>三、代码质量</h3>
+                <div class="checklist-item">
+                    <input type="checkbox" id="check8">
+                    <label for="check8">命名规范（变量/函数/类名见名知意）</label>
+                </div>
+                <div class="checklist-item">
+                    <input type="checkbox" id="check9">
+                    <label for="check9">无冗余代码、死代码、重复代码</label>
+                </div>
+                <div class="checklist-item">
+                    <input type="checkbox" id="check10">
+                    <label for="check10">逻辑清晰，无复杂嵌套（嵌套不超过3层）</label>
+                </div>
+                <div class="checklist-item">
+                    <input type="checkbox" id="check11">
+                    <label for="check11">单元测试覆盖率≥70%（核心模块≥80%）</label>
+                </div>
+            </div>
+
+            <div class="checklist-category">
+                <h3>四、文档完整性</h3>
+                <div class="checklist-item">
+                    <input type="checkbox" id="check12">
+                    <label for="check12">新增功能有对应的接口文档/使用说明</label>
+                </div>
+                <div class="checklist-item">
+                    <input type="checkbox" id="check13">
+                    <label for="check13">代码注释完整（类/函数有说明，关键步骤有注释）</label>
+                </div>
+                <div class="checklist-item">
+                    <input type="checkbox" id="check14">
+                    <label for="check14">MR描述清晰，注明开发内容、测试情况</label>
+                </div>
+            </div>
+
+            <div class="checklist-category">
+                <h3>五、安全与规范</h3>
+                <div class="checklist-item">
+                    <input type="checkbox" id="check15">
+                    <label for="check15">无敏感信息（API密钥、原始实验数据、未公开结论）</label>
+                </div>
+                <div class="checklist-item">
+                    <input type="checkbox" id="check16">
+                    <label for="check16">分支命名、提交信息符合实验室规范</label>
+                </div>
+                <div class="checklist-item">
+                    <input type="checkbox" id="check17">
+                    <label for="check17">无语法错误、编译失败、依赖缺失</label>
+                </div>
+            </div>
+        </div>
+
+        <div class="quick-comments">
+            <div class="section-header">⚡ 快捷批注</div>
+            <div class="comment-tabs">
+                <button class="comment-tab required active" onclick="filterComments('required')">必须改</button>
+                <button class="comment-tab suggestion" onclick="filterComments('suggestion')">建议改</button>
+                <button class="comment-tab praise" onclick="filterComments('praise')">表扬</button>
+            </div>
+            <div class="comment-templates">
+                <button class="comment-template-btn" onclick="insertComment('[必须改] 变量命名不规范，请使用有意义的名称')">[必须改] 变量命名不规范</button>
+                <button class="comment-template-btn" onclick="insertComment('[必须改] 缺少必要的错误处理')">[必须改] 缺少错误处理</button>
+                <button class="comment-template-btn" onclick="insertComment('[必须改] 代码逻辑与Issue验收标准不符')">[必须改] 验收标准不符</button>
+                <button class="comment-template-btn" onclick="insertComment('[必须改] 算法实现有误，请检查公式')">[必须改] 算法实现有误</button>
+                <button class="comment-template-btn" onclick="insertComment('[建议改] 可以使用更高效的实现方式')">[建议改] 可以优化</button>
+                <button class="comment-template-btn" onclick="insertComment('[建议改] 建议添加更多注释说明')">[建议改] 添加注释</button>
+                <button class="comment-template-btn" onclick="insertComment('[建议改] 建议添加单元测试')">[建议改] 添加单元测试</button>
+                <button class="comment-template-btn" onclick="insertComment('[表扬] 代码结构清晰，易于维护')">[表扬] 结构清晰</button>
+                <button class="comment-template-btn" onclick="insertComment('[表扬] 算法实现巧妙，效率很高')">[表扬] 算法巧妙</button>
+                <button class="comment-template-btn" onclick="insertComment('[表扬] 注释详细，便于理解')">[表扬] 注释详细</button>
+            </div>
+        </div>
+
+        <div class="comment-form">
+            <h3 style="margin-bottom: 15px; color: #333;">📝 提交评审意见</h3>
+            <form action="/CodeReviewPlatform/review/submit" method="post">
+                <input type="hidden" name="submission_id" th:value="${submission.id}">
+                
+                <div class="form-group">
+                    <label for="comment_type">评审意见类型 *</label>
+                    <select id="comment_type" name="comment_type" required>
+                        <option value="suggestion">建议改</option>
+                        <option value="required">必须改</option>
+                        <option value="praise">表扬</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="comment">评审意见 *</label>
+                    <textarea id="comment" name="comment" required placeholder="请输入详细的评审意见..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>评分 (1-5星)</label>
+                    <div class="rating-group">
+                        <input type="radio" name="rating" value="1"> ⭐
+                        <input type="radio" name="rating" value="2"> ⭐⭐
+                        <input type="radio" name="rating" value="3" checked> ⭐⭐⭐
+                        <input type="radio" name="rating" value="4"> ⭐⭐⭐⭐
+                        <input type="radio" name="rating" value="5"> ⭐⭐⭐⭐⭐
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" name="checklist_completed" value="true"> 
+                        我已完整填写评审检查清单
+                    </label>
+                </div>
+
+                <div class="btn-group">
+                    <button type="submit" class="btn btn-primary">提交评审</button>
+                    <a href="/CodeReviewPlatform/submissions" class="btn btn-secondary">返回列表</a>
+                </div>
+            </form>
+        </div>
+
+        <div class="reviews-section" th:if="${not #lists.isEmpty(reviews)}">
+            <h3 style="margin-bottom: 20px; color: #333;">📋 历史评审记录</h3>
+            <div th:each="review : ${reviews}" class="review-card">
+                <div class="review-header">
+                    <div class="reviewer-info">
+                        <div class="reviewer-avatar" th:text="${#strings.substring(review.reviewerName, 0, 1)}">U</div>
+                        <div>
+                            <div><strong th:text="${review.reviewerName}">评审人</strong></div>
+                            <div class="review-time" th:text="${#dates.format(review.reviewTime, 'yyyy-MM-dd HH:mm')}">时间</div>
+                        </div>
+                    </div>
+                    <span class="review-type" th:classappend="${review.commentType}" th:text="${review.commentType == 'required' ? '必须改' : (review.commentType == 'suggestion' ? '建议改' : '表扬')}">类型</span>
+                </div>
+                <div class="review-content" th:text="${review.comment}">评审内容</div>
+                <div class="review-rating">
+                    <span th:each="i : ${#numbers.sequence(1, review.rating)}">⭐</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function filterComments(type) {
+            const tabs = document.querySelectorAll('.comment-tab');
+            tabs.forEach(tab => tab.classList.remove('active'));
+            event.target.classList.add('active');
+        }
+
+        function insertComment(text) {
+            const textarea = document.getElementById('comment');
+            textarea.value = text + '\n\n';
+            textarea.focus();
+        }
+
+        document.querySelectorAll('.checklist-item input[type="checkbox"]').forEach(checkbox => {
+            checkbox.addEventListener('change', function() {
+                if (this.checked) {
+                    this.parentElement.classList.add('checked');
+                } else {
+                    this.parentElement.classList.remove('checked');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

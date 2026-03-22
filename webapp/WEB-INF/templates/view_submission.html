@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>代码审核平台 - 查看代码</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f4;
+        }
+        .header {
+            background-color: #333;
+            color: white;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 20px;
+        }
+        .nav {
+            display: flex;
+            gap: 20px;
+        }
+        .nav a {
+            color: white;
+            text-decoration: none;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 20px;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h2 {
+            margin-top: 0;
+            color: #333;
+        }
+        .submission-info {
+            margin-bottom: 20px;
+            padding: 15px;
+            background-color: #f9f9f9;
+            border-radius: 4px;
+        }
+        .code-container {
+            margin-bottom: 30px;
+        }
+        .code-content {
+            background-color: #f5f5f5;
+            padding: 20px;
+            border-radius: 4px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            font-family: 'Courier New', Courier, monospace;
+        }
+        .reviews {
+            margin-top: 30px;
+        }
+        .review-item {
+            margin-bottom: 20px;
+            padding: 15px;
+            background-color: #f9f9f9;
+            border-radius: 4px;
+        }
+        .review-form {
+            margin-top: 30px;
+            padding: 20px;
+            background-color: #f9f9f9;
+            border-radius: 4px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+        }
+        textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+            height: 100px;
+            resize: vertical;
+        }
+        select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        button {
+            padding: 10px 20px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        .back-link {
+            margin-top: 20px;
+        }
+        .back-link a {
+            color: #2196F3;
+            text-decoration: none;
+        }
+        .back-link a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>代码审核平台</h1>
+        <div class="nav">
+            <a href="/dashboard">首页</a>
+            <a href="/tasks">任务管理</a>
+            <a href="/submissions">代码提交</a>
+            <a href="/logout">退出登录</a>
+        </div>
+    </div>
+    <div class="container">
+        <h2>代码详情</h2>
+        <div class="submission-info">
+            <p><strong>任务:</strong> <span th:text="${submission.taskTitle}"></span></p>
+            <p><strong>文件名:</strong> <span th:text="${submission.fileName}"></span></p>
+            <p><strong>提交人:</strong> <span th:text="${submission.submitterName}"></span></p>
+            <p><strong>提交时间:</strong> <span th:text="${submission.submitTime}"></span></p>
+        </div>
+        <div class="code-container">
+            <h3>代码内容</h3>
+            <div class="code-content" th:text="${submission.fileContent}"></div>
+        </div>
+        <div class="reviews">
+            <h3>评审记录</h3>
+            <div th:if="${reviews.empty}">
+                <p>暂无评审记录</p>
+            </div>
+            <div th:each="review : ${reviews}" class="review-item">
+                <p><strong>评审人:</strong> <span th:text="${review.reviewerName}"></span></p>
+                <p><strong>评分:</strong> <span th:text="${review.rating}"></span>/5</p>
+                <p><strong>评论:</strong> <span th:text="${review.comment}"></span></p>
+                <p><strong>评审时间:</strong> <span th:text="${review.reviewTime}"></span></p>
+            </div>
+        </div>
+        <div class="review-form">
+            <h3>提交评审</h3>
+            <form action="/review/submit" method="post">
+                <input type="hidden" name="submission_id" th:value="${submission.id}">
+                <div class="form-group">
+                    <label for="rating">评分</label>
+                    <select id="rating" name="rating" required>
+                        <option value="1">1 - 很差</option>
+                        <option value="2">2 - 较差</option>
+                        <option value="3">3 - 一般</option>
+                        <option value="4">4 - 良好</option>
+                        <option value="5">5 - 优秀</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="comment">评论</label>
+                    <textarea id="comment" name="comment" required></textarea>
+                </div>
+                <button type="submit">提交评审</button>
+            </form>
+        </div>
+        <div class="back-link">
+            <a href="/submissions">返回代码提交列表</a>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf">
+<head>
+    <meta charset="UTF-8">
+    <title>任务看板 - 代码审核平台</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f0f2f5;
+            padding: 20px;
+        }
+        nav {
+            background: #333;
+            padding: 15px 20px;
+            margin-bottom: 30px;
+            border-radius: 8px;
+        }
+        nav a {
+            color: white;
+            text-decoration: none;
+            margin-right: 20px;
+            font-size: 14px;
+        }
+        nav a:hover {
+            text-decoration: underline;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+        .header h1 {
+            color: #333;
+            font-size: 28px;
+        }
+        .kanban-board {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            min-height: calc(100vh - 200px);
+        }
+        .kanban-column {
+            background: #e8ecef;
+            border-radius: 8px;
+            padding: 15px;
+            min-height: 400px;
+        }
+        .column-header {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            padding: 10px;
+            border-radius: 4px;
+            color: white;
+            text-align: center;
+        }
+        .column-todo .column-header { background: #6c757d; }
+        .column-in_progress .column-header { background: #007bff; }
+        .column-review .column-header { background: #ffc107; color: #333; }
+        .column-done .column-header { background: #28a745; }
+        .task-card {
+            background: white;
+            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .task-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+        .task-title {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        .task-meta {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        .task-status {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            margin-top: 5px;
+        }
+        .status-pending { background: #e8ecef; color: #666; }
+        .status-in_progress { background: #d1ecf1; color: #0c5460; }
+        .status-review { background: #fff3cd; color: #856404; }
+        .status-done { background: #d4edda; color: #155724; }
+        .submission-badge {
+            background: #17a2b8;
+            color: white;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 10px;
+            margin-left: 5px;
+        }
+        .move-controls {
+            margin-top: 10px;
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        .move-btn {
+            padding: 4px 8px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+            transition: background 0.2s;
+        }
+        .move-btn:hover {
+            opacity: 0.8;
+        }
+        .btn-todo { background: #6c757d; color: white; }
+        .btn-progress { background: #007bff; color: white; }
+        .btn-review { background: #ffc107; color: #333; }
+        .btn-done { background: #28a745; color: white; }
+        .legend {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .legend-item {
+            display: inline-block;
+            margin-right: 20px;
+            font-size: 13px;
+        }
+        .legend-color {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border-radius: 3px;
+            margin-right: 5px;
+            vertical-align: middle;
+        }
+        @media (max-width: 1200px) {
+            .kanban-board {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        @media (max-width: 768px) {
+            .kanban-board {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <a href="/CodeReviewPlatform/dashboard">仪表盘</a>
+        <a href="/CodeReviewPlatform/tasks">任务列表</a>
+        <a href="/CodeReviewPlatform/kanban">任务看板</a>
+        <a href="/CodeReviewPlatform/submissions">代码提交</a>
+        <a href="/CodeReviewPlatform/logout">退出</a>
+    </nav>
+
+    <div class="header">
+        <h1>📋 任务看板</h1>
+        <a href="/CodeReviewPlatform/task/create" style="background: #007bff; color: white; padding: 10px 20px; border-radius: 4px; text-decoration: none;">+ 新建任务</a>
+    </div>
+
+    <div class="legend">
+        <div class="legend-item">
+            <span class="legend-color" style="background: #6c757d;"></span> 待办
+        </div>
+        <div class="legend-item">
+            <span class="legend-color" style="background: #007bff;"></span> 进行中
+        </div>
+        <div class="legend-item">
+            <span class="legend-color" style="background: #ffc107;"></span> 评审中
+        </div>
+        <div class="legend-item">
+            <span class="legend-color" style="background: #28a745;"></span> 已完成
+        </div>
+        <div class="legend-item">
+            <span class="submission-badge">提交</span> 已提交代码
+        </div>
+    </div>
+
+    <div class="kanban-board">
+        <div class="kanban-column column-todo">
+            <div class="column-header">📝 待办 (Todo)</div>
+            <div th:each="task : ${kanbanBoard.todo}" class="task-card">
+                <div class="task-title" th:text="${task.title}">任务标题</div>
+                <div class="task-meta">负责人: <span th:text="${task.assigneeName}">用户名</span></div>
+                <div class="task-meta">创建: <span th:text="${#dates.format(task.createdAt, 'MM/dd HH:mm')}">时间</span></div>
+                <span th:if="${task.hasSubmission}" class="submission-badge">已提交</span>
+                <div class="move-controls">
+                    <form action="/CodeReviewPlatform/kanban/move" method="post" style="display:inline;">
+                        <input type="hidden" name="task_id" th:value="${task.id}">
+                        <input type="hidden" name="new_status" value="in_progress">
+                        <button type="submit" class="move-btn btn-progress">→ 进行中</button>
+                    </form>
+                </div>
+            </div>
+            <div th:if="${kanbanBoard.todo.size() == 0}" style="text-align: center; color: #999; padding: 20px;">
+                暂无任务
+            </div>
+        </div>
+
+        <div class="kanban-column column-in_progress">
+            <div class="column-header">🔄 进行中 (In Progress)</div>
+            <div th:each="task : ${kanbanBoard.in_progress}" class="task-card">
+                <div class="task-title" th:text="${task.title}">任务标题</div>
+                <div class="task-meta">负责人: <span th:text="${task.assigneeName}">用户名</span></div>
+                <div class="task-meta">创建: <span th:text="${#dates.format(task.createdAt, 'MM/dd HH:mm')}">时间</span></div>
+                <span th:if="${task.hasSubmission}" class="submission-badge">已提交</span>
+                <div class="move-controls">
+                    <form action="/CodeReviewPlatform/kanban/move" method="post" style="display:inline;">
+                        <input type="hidden" name="task_id" th:value="${task.id}">
+                        <input type="hidden" name="new_status" value="todo">
+                        <button type="submit" class="move-btn btn-todo">← 待办</button>
+                    </form>
+                    <form action="/CodeReviewPlatform/kanban/move" method="post" style="display:inline;">
+                        <input type="hidden" name="task_id" th:value="${task.id}">
+                        <input type="hidden" name="new_status" value="review">
+                        <button type="submit" class="move-btn btn-review">→ 评审</button>
+                    </form>
+                </div>
+            </div>
+            <div th:if="${kanbanBoard.in_progress.size() == 0}" style="text-align: center; color: #999; padding: 20px;">
+                暂无任务
+            </div>
+        </div>
+
+        <div class="kanban-column column-review">
+            <div class="column-header">👀 评审中 (Review)</div>
+            <div th:each="task : ${kanbanBoard.review}" class="task-card">
+                <div class="task-title" th:text="${task.title}">任务标题</div>
+                <div class="task-meta">负责人: <span th:text="${task.assigneeName}">用户名</span></div>
+                <div class="task-meta">提交: <span th:text="${#dates.format(task.submitTime, 'MM/dd HH:mm')}">时间</span></div>
+                <span th:if="${task.hasSubmission}" class="submission-badge">已提交</span>
+                <div class="move-controls">
+                    <form action="/CodeReviewPlatform/kanban/move" method="post" style="display:inline;">
+                        <input type="hidden" name="task_id" th:value="${task.id}">
+                        <input type="hidden" name="new_status" value="in_progress">
+                        <button type="submit" class="move-btn btn-progress">← 进行中</button>
+                    </form>
+                    <form action="/CodeReviewPlatform/kanban/move" method="post" style="display:inline;">
+                        <input type="hidden" name="task_id" th:value="${task.id}">
+                        <input type="hidden" name="new_status" value="done">
+                        <button type="submit" class="move-btn btn-done">→ 完成</button>
+                    </form>
+                </div>
+            </div>
+            <div th:if="${kanbanBoard.review.size() == 0}" style="text-align: center; color: #999; padding: 20px;">
+                暂无任务
+            </div>
+        </div>
+
+        <div class="kanban-column column-done">
+            <div class="column-header">✅ 已完成 (Done)</div>
+            <div th:each="task : ${kanbanBoard.done}" class="task-card">
+                <div class="task-title" th:text="${task.title}">任务标题</div>
+                <div class="task-meta">负责人: <span th:text="${task.assigneeName}">用户名</span></div>
+                <div class="task-meta">完成: <span th:text="${#dates.format(task.submitTime, 'MM/dd HH:mm')}">时间</span></div>
+                <span th:if="${task.hasSubmission}" class="submission-badge">已提交</span>
+                <div class="move-controls">
+                    <form action="/CodeReviewPlatform/kanban/move" method="post" style="display:inline;">
+                        <input type="hidden" name="task_id" th:value="${task.id}">
+                        <input type="hidden" name="new_status" value="review">
+                        <button type="submit" class="move-btn btn-review">← 评审</button>
+                    </form>
+                </div>
+            </div>
+            <div th:if="${kanbanBoard.done.size() == 0}" style="text-align: center; color: #999; padding: 20px;">
+                暂无任务
+            </div>
+        </div>
+    </div>
+</body>
+</html>
